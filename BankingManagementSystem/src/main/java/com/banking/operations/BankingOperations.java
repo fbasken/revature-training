@@ -159,6 +159,45 @@ public class BankingOperations implements BankOperations {
 		return null;
 	}
 
+	public List<Account> getAccountsByCustomerId(int customerId) {
+
+		String sql = "SELECT * FROM accounts WHERE customer_id = ?";
+
+		List<Account> accounts = new ArrayList<>();
+
+		try (Connection connection = DBConnection.getConnection();
+				PreparedStatement statement = connection.prepareStatement(sql)) {
+
+			statement.setInt(1, customerId);
+
+			try (ResultSet resultSet = statement.executeQuery()) {
+
+				while (resultSet.next()) {
+
+					Account account = new Account();
+
+					account.setAccountNumber(resultSet.getLong("account_number"));
+					account.setCustomerId(resultSet.getInt("customer_id"));
+					account.setAccountType(resultSet.getString("account_type"));
+					account.setBalance(resultSet.getBigDecimal("balance"));
+
+					java.sql.Date createdDate = resultSet.getDate("created_date");
+
+					if (createdDate != null) {
+						account.setCreatedDate(createdDate.toLocalDate());
+					}
+
+					accounts.add(account);
+				}
+			}
+
+		} catch (SQLException e) {
+			System.out.println("Error retrieving customer accounts: " + e.getMessage());
+		}
+
+		return accounts;
+	}
+
 	@Override
 	public void depositMoney(long accountNumber, BigDecimal amount) {
 

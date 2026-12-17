@@ -9,6 +9,8 @@ import com.banking.model.Customer;
 import com.banking.model.Account;
 import com.banking.operations.BankingOperations;
 
+import java.util.List;
+
 public class Main {
 
 	public static void main(String[] args) {
@@ -81,7 +83,26 @@ public class Main {
 					System.out.println("Name: " + foundCustomer.getCustomerName());
 					System.out.println("Email: " + foundCustomer.getEmail());
 					System.out.println("Phone: " + foundCustomer.getPhone());
-					System.out.println("======================================");
+
+					List<Account> accounts = operations.getAccountsByCustomerId(searchCustomerId);
+
+					System.out.println("\n========== ASSOCIATED ACCOUNTS ==========");
+
+					if (accounts.isEmpty()) {
+						System.out.println("No bank accounts found for this customer.");
+					} else {
+
+						for (Account customerAccount : accounts) {
+
+							System.out.println("-----------------------------------------");
+							System.out.println("Account Number: " + customerAccount.getAccountNumber());
+							System.out.println("Account Type: " + customerAccount.getAccountType());
+							System.out.printf("Balance: $%,.2f%n", customerAccount.getBalance());
+							System.out.println("Created Date: " + customerAccount.getCreatedDate());
+						}
+					}
+
+					System.out.println("=========================================");
 
 				} else {
 					System.out.println("Customer not found.");
