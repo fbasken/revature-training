@@ -7,6 +7,7 @@ import com.banking.BankOperations;
 import com.banking.model.Account;
 import com.banking.model.Customer;
 import com.banking.model.AccountType;
+import com.banking.model.Transaction;
 
 import java.sql.Connection;
 import java.sql.PreparedStatement;
@@ -21,6 +22,9 @@ import java.time.LocalDate;
 import com.banking.utility.AccountNumberGenerator;
 
 import java.util.UUID;
+
+import java.util.ArrayList;
+import java.util.List;
 
 public class BankingOperations implements BankOperations {
 
@@ -451,7 +455,6 @@ public class BankingOperations implements BankOperations {
 		}
 	}
 
-	@Override
 	public void viewTransactionHistory(long accountNumber) {
 
 		String checkSql = "SELECT account_number FROM accounts WHERE account_number = ?";
@@ -472,40 +475,61 @@ public class BankingOperations implements BankOperations {
 				}
 			}
 
+			List<Transaction> transactions = new ArrayList<>();
+
 			try (PreparedStatement statement = connection.prepareStatement(sql)) {
 
 				statement.setLong(1, accountNumber);
 
 				try (ResultSet resultSet = statement.executeQuery()) {
 
-					boolean hasTransactions = false;
-
-					System.out.println("========== TRANSACTION HISTORY ==========");
-					System.out.println("Account Number: " + accountNumber);
-
 					while (resultSet.next()) {
 
-						hasTransactions = true;
+						Transaction transaction = new Transaction(resultSet.getInt("transaction_id"),
+								resultSet.getLong("account_number"), resultSet.getString("transaction_type"),
+								resultSet.getBigDecimal("amount"), resultSet.getString("transaction_reference"),
+								resultSet.getTimestamp("transaction_date").toLocalDateTime());
 
-						System.out.println("-----------------------------------------");
-						System.out.println("Transaction ID: " + resultSet.getInt("transaction_id"));
-						System.out.println("Transaction Type: " + resultSet.getString("transaction_type"));
-						System.out.printf("Amount: $%,.2f%n", resultSet.getBigDecimal("amount"));
-						System.out.println("Reference: " + resultSet.getString("transaction_reference"));
-						System.out.println("Date: " + resultSet.getTimestamp("transaction_date"));
+						transactions.add(transaction);
 					}
-
-					if (!hasTransactions) {
-						System.out.println("No transactions found for this account.");
-					}
-
-					System.out.println("=========================================");
 				}
 			}
+
+			System.out.println("========== TRANSACTION HISTORY ==========");
+			System.out.println("Account Number: " + accountNumber);
+
+			if (transactions.isEmpty()) {
+				System.out.println("No transactions found for this account.");
+			} else {
+
+				transactions.forEach(transaction -> {
+
+					System.out.println("-----------------------------------------");
+					System.out.println("Transaction ID: " + transaction.getTransactionId());
+					System.out.println("Transaction Type: " + transaction.getTransactionType());
+					System.out.printf("Amount: $%,.2f%n", transaction.getAmount());
+					System.out.println("Reference: " + transaction.getTransactionReference());
+					System.out.println("Date: " + transaction.getTransactionDate());
+				});
+			}
+
+			BigDecimal totalDeposits = transactions.stream().filter(t -> "DEPOSIT".equals(t.getTransactionType()))
+					.map(Transaction::getAmount).reduce(BigDecimal.ZERO, BigDecimal::add);
+
+			BigDecimal totalWithdrawals = transactions.stream().filter(t -> "WITHDRAWAL".equals(t.getTransactionType()))
+					.map(Transaction::getAmount).map(BigDecimal::abs).reduce(BigDecimal.ZERO, BigDecimal::add);
+
+			long transactionCount = transactions.stream().count();
+
+			System.out.println("-----------------------------------------");
+			System.out.printf("Total Deposits: $%,.2f%n", totalDeposits);
+			System.out.printf("Total Withdrawals: $%,.2f%n", totalWithdrawals);
+			System.out.println("Total Transactions: " + transactionCount);
+
+			System.out.println("=========================================");
 
 		} catch (SQLException e) {
 			System.out.println("Database error: " + e.getMessage());
 		}
 	}
-
 }
