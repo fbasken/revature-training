@@ -5,7 +5,6 @@ import java.math.BigDecimal;
 
 import com.banking.model.Customer;
 import com.banking.model.Account;
-import com.banking.model.Transaction;
 
 public interface BankOperations {
 

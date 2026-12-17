@@ -36,6 +36,10 @@ public class DBConnection {
         String username = properties.getProperty("db.username");
         String password = properties.getProperty("db.password");
 
+        if (url == null || username == null || password == null) {
+            throw new SQLException("Missing database configuration properties.");
+        }
+        
         return DriverManager.getConnection(url, username, password);
     }
 }
